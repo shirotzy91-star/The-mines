@@ -1,0 +1,37 @@
+name: Build mod
+on: [push, workflow_dispatch]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Find the mod source
+        run: |
+          for z in *.zip; do [ -f "$z" ] && unzip -o "$z"; done
+          f=$(find . -name settings.gradle | head -n 1)
+          if [ -z "$f" ]; then
+            ls -la
+            echo "::error::Mod source not found. Upload cave-crawler-mod.zip to the main page of the repository."
+            exit 1
+          fi
+          echo "DIR=$(dirname "$f")" >> "$GITHUB_ENV"
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 9.2.1
+
+      - name: Build
+        run: gradle build
+        working-directory: ${{ env.DIR }}
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cavecrawler-jar
+          path: ${{ env.DIR }}/build/libs/*.jar
